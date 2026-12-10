@@ -354,15 +354,10 @@ function renderAccounts(items, confirmations = []) {
     return;
   }
 
+  const normalizeUsername = value =>
+    String(value || "").trim().replace(/^@/, "").toLowerCase();
+
   items.forEach(account => {
-    const confirmation = confirmations.find(
-  item => item.username === account.username
-);
-
-const confirmationState = confirmation?.state;
-    const card = document.createElement("div");
-    card.className = "account";
-
     const username =
       account.username ||
       account.user_name ||
@@ -373,6 +368,13 @@ const confirmationState = confirmation?.state;
       account.account?.name ||
       account.profile?.username ||
       "Username tidak tersedia";
+
+    const confirmation = confirmations.find(item =>
+      normalizeUsername(item.username) === normalizeUsername(username)
+    );
+
+    const confirmationState =
+      String(confirmation?.state || "").toLowerCase();
 
     const platform =
       account.platform ||
@@ -388,20 +390,23 @@ const confirmationState = confirmation?.state;
       "";
 
     let status = "Status belum tersedia";
-let statusClass = "";
+    let statusClass = "";
 
-if (confirmationState === "none") {
-  status = "Belum dikonfirmasi";
-  statusClass = "pending";
-} else if (confirmationState === "confirmed") {
-  status = "Terkonfirmasi";
-  statusClass = "active";
-} else if (confirmationState) {
-  status = "Status: " + confirmationState;
-  statusClass = "pending";
-      }
-
-    if (rawStatus) {
+    if (
+      confirmation?.required === true &&
+      !["confirmed", "complete", "completed"].includes(confirmationState)
+    ) {
+      status = "Belum dikonfirmasi";
+      statusClass = "pending";
+    } else if (
+      ["confirmed", "complete", "completed"].includes(confirmationState)
+    ) {
+      status = "Terkonfirmasi";
+      statusClass = "active";
+    } else if (confirmationState) {
+      status = "Status: " + confirmationState;
+      statusClass = "pending";
+    } else if (rawStatus) {
       const value = String(rawStatus).toLowerCase();
 
       if (
@@ -428,6 +433,9 @@ if (confirmationState === "none") {
       status = "Terkonfirmasi";
       statusClass = "active";
     }
+
+    const card = document.createElement("div");
+    card.className = "account";
 
     const header = document.createElement("div");
     header.className = "account-header";
@@ -470,11 +478,11 @@ async function loadData() {
 
   try {
     const [health, services, accounts, confirm] = await Promise.all([
-  getData("/health"),
-  getData("/api/services"),
-  getData("/api/accounts"),
-  getData("/api/confirm")
-]);
+      getData("/health"),
+      getData("/api/services"),
+      getData("/api/accounts"),
+      getData("/api/confirm")
+    ]);
 
     if (!health.success || !services.success || !accounts.success) {
       throw new Error("Salah satu endpoint mengembalikan kegagalan.");
@@ -493,7 +501,7 @@ async function loadData() {
       accounts.data?.total ?? accountItems.length;
 
     renderServices(serviceItems);
-    renderAccounts(accountItems);
+    renderAccounts(accountItems, confirmItems);
 
     connection.className = "status online";
     connection.lastElementChild.textContent = "API Terhubung";
