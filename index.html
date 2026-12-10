@@ -453,11 +453,12 @@ async function loadData() {
   showLog("Menghubungi Cloudflare Worker...");
 
   try {
-    const [health, services, accounts] = await Promise.all([
-      getData("/health"),
-      getData("/api/services"),
-      getData("/api/accounts")
-    ]);
+    const [health, services, accounts, confirm] = await Promise.all([
+  getData("/health"),
+  getData("/api/services"),
+  getData("/api/accounts"),
+  getData("/api/confirm")
+]);
 
     if (!health.success || !services.success || !accounts.success) {
       throw new Error("Salah satu endpoint mengembalikan kegagalan.");
