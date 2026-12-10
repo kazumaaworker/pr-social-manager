@@ -16,6 +16,7 @@
   --blue: #638cff;
   --green: #38d996;
   --red: #ff7070;
+  --yellow: #f5c451;
 }
 
 * { box-sizing: border-box; }
@@ -62,9 +63,7 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
-  opacity: .5;
-}
+button:disabled { opacity: .5; }
 
 .status {
   display: inline-flex;
@@ -122,9 +121,7 @@ button:disabled {
   margin: 0 0 16px;
 }
 
-.table-wrap {
-  overflow-x: auto;
-}
+.table-wrap { overflow-x: auto; }
 
 table {
   border-collapse: collapse;
@@ -146,10 +143,20 @@ th {
 
 .tag {
   display: inline-block;
-  padding: 5px 8px;
+  padding: 5px 9px;
   border-radius: 6px;
   background: #253654;
   font-size: 11px;
+}
+
+.tag.pending {
+  color: var(--yellow);
+  background: #493b20;
+}
+
+.tag.active {
+  color: var(--green);
+  background: #173d35;
 }
 
 .message {
@@ -159,18 +166,32 @@ th {
 }
 
 .account {
-  padding: 13px;
+  padding: 16px;
   border: 1px solid var(--border);
-  border-radius: 9px;
-  margin-bottom: 9px;
+  border-radius: 10px;
+  margin-bottom: 10px;
   overflow-wrap: anywhere;
   font-size: 13px;
+  background: #10182b;
 }
 
-.account pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.account-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.account-name {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.account-detail {
   color: var(--muted);
+  margin-top: 7px;
 }
 
 footer {
@@ -196,6 +217,7 @@ footer {
     <h1>PR.social Manager</h1>
     <div class="subtitle">Dashboard pemantauan PR.social</div>
   </div>
+
   <button id="refreshBtn" onclick="loadData()">
     Refresh Data
   </button>
@@ -225,6 +247,7 @@ footer {
 
 <section class="section">
   <h2>Layanan PR.social</h2>
+
   <div class="table-wrap">
     <table>
       <thead>
@@ -237,6 +260,7 @@ footer {
           <th>Delay</th>
         </tr>
       </thead>
+
       <tbody id="servicesTable">
         <tr><td colspan="6">Memuat data...</td></tr>
       </tbody>
@@ -246,6 +270,7 @@ footer {
 
 <section class="section">
   <h2>Akun Instagram</h2>
+
   <div id="accountsList" class="message">
     Memuat data akun...
   </div>
@@ -253,9 +278,11 @@ footer {
 
 <section class="section">
   <h2>Aktivitas Sistem</h2>
+
   <div id="systemLog" class="message">
     Dashboard sedang dimuat.
   </div>
+
   <div class="muted" id="lastUpdate"></div>
 </section>
 
@@ -290,7 +317,8 @@ function renderServices(items) {
   table.replaceChildren();
 
   if (!Array.isArray(items) || items.length === 0) {
-    table.innerHTML = '<tr><td colspan="6">Belum ada layanan.</td></tr>';
+    table.innerHTML =
+      '<tr><td colspan="6">Belum ada layanan.</td></tr>';
     return;
   }
 
@@ -330,17 +358,87 @@ function renderAccounts(items) {
     const card = document.createElement("div");
     card.className = "account";
 
-    const safeAccount = {};
+    const username =
+      account.username ||
+      account.user_name ||
+      account.instagram_username ||
+      account.account_name ||
+      account.name ||
+      account.account?.username ||
+      account.account?.name ||
+      account.profile?.username ||
+      "Username tidak tersedia";
 
-    Object.entries(account).forEach(([key, value]) => {
-      if (!/token|password|secret|cookie/i.test(key)) {
-        safeAccount[key] = value;
+    const platform =
+      account.platform ||
+      account.account?.platform ||
+      "Instagram";
+
+    const rawStatus =
+      account.status ||
+      account.verification_status ||
+      account.connection_status ||
+      account.confirmation_status ||
+      account.confirm_status ||
+      "";
+
+    let status = "Status belum tersedia";
+    let statusClass = "";
+
+    if (rawStatus) {
+      const value = String(rawStatus).toLowerCase();
+
+      if (
+        value.includes("pending") ||
+        value.includes("confirm") ||
+        value.includes("waiting")
+      ) {
+        status = "Menunggu konfirmasi";
+        statusClass = "pending";
+      } else if (
+        value.includes("active") ||
+        value.includes("connected") ||
+        value.includes("verified")
+      ) {
+        status = "Terhubung";
+        statusClass = "active";
+      } else {
+        status = String(rawStatus);
       }
-    });
+    } else if (account.is_confirmed === false) {
+      status = "Menunggu konfirmasi";
+      statusClass = "pending";
+    } else if (account.is_confirmed === true) {
+      status = "Terkonfirmasi";
+      statusClass = "active";
+    }
 
-    const pre = document.createElement("pre");
-    pre.textContent = JSON.stringify(safeAccount, null, 2);
-    card.appendChild(pre);
+    const header = document.createElement("div");
+    header.className = "account-header";
+
+    const name = document.createElement("div");
+    name.className = "account-name";
+    name.textContent = username;
+
+    const badge = document.createElement("span");
+    badge.className = "tag " + statusClass;
+    badge.textContent = status;
+
+    header.appendChild(name);
+    header.appendChild(badge);
+
+    const platformText = document.createElement("div");
+    platformText.className = "account-detail";
+    platformText.textContent = "Platform: " + platform;
+
+    const statusText = document.createElement("div");
+    statusText.className = "account-detail";
+    statusText.textContent = "Status: " + status;
+
+    card.appendChild(header);
+    card.appendChild(platformText);
+    card.appendChild(statusText);
+
     list.appendChild(card);
   });
 }
@@ -369,6 +467,7 @@ async function loadData() {
     const accountItems = accounts.data?.accounts || [];
 
     document.getElementById("apiStatus").textContent = "Online";
+
     document.getElementById("serviceTotal").textContent =
       serviceItems.length;
 
@@ -384,13 +483,16 @@ async function loadData() {
     showLog("Data berhasil diperbarui dari PR.social.");
 
     document.getElementById("lastUpdate").textContent =
-      "Pembaruan terakhir: " + new Date().toLocaleString("id-ID");
+      "Pembaruan terakhir: " +
+      new Date().toLocaleString("id-ID");
 
   } catch (error) {
     connection.className = "status offline";
-    connection.lastElementChild.textContent = "Koneksi bermasalah";
+    connection.lastElementChild.textContent =
+      "Koneksi bermasalah";
 
     document.getElementById("apiStatus").textContent = "Error";
+
     showLog("Gagal memuat data: " + error.message);
 
   } finally {
@@ -403,4 +505,3 @@ loadData();
 </script>
 </body>
 </html>
-
