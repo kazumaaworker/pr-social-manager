@@ -194,6 +194,39 @@ th {
   margin-top: 7px;
 }
 
+/* Pemantauan otomatis */
+
+.monitor-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.monitor-item {
+  background: #10182b;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.monitor-label {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.monitor-value {
+  font-size: 16px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.monitor-note {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 13px;
+}
+
 footer {
   color: var(--muted);
   font-size: 12px;
@@ -203,6 +236,7 @@ footer {
 
 @media(max-width:650px) {
   .grid { grid-template-columns: 1fr; }
+  .monitor-grid { grid-template-columns: 1fr; }
   h1 { font-size: 21px; }
   .container { width: 92%; }
 }
@@ -244,6 +278,48 @@ footer {
     <div class="number" id="accountTotal">--</div>
   </div>
 </div>
+
+<!-- PEMANTAUAN OTOMATIS -->
+
+<section class="section">
+  <h2>Pemantauan Otomatis</h2>
+
+  <div class="monitor-grid">
+    <div class="monitor-item">
+      <div class="monitor-label">Status Cron</div>
+      <div class="monitor-value" id="monitorStatus">Memeriksa...</div>
+    </div>
+
+    <div class="monitor-item">
+      <div class="monitor-label">Status PR.social</div>
+      <div class="monitor-value" id="monitorOnline">--</div>
+    </div>
+
+    <div class="monitor-item">
+      <div class="monitor-label">Pemeriksaan terakhir</div>
+      <div class="monitor-value" id="monitorTime">--</div>
+    </div>
+
+    <div class="monitor-item">
+      <div class="monitor-label">Layanan terdeteksi</div>
+      <div class="monitor-value" id="monitorServices">--</div>
+    </div>
+
+    <div class="monitor-item">
+      <div class="monitor-label">Akun terdeteksi</div>
+      <div class="monitor-value" id="monitorAccounts">--</div>
+    </div>
+
+    <div class="monitor-item">
+      <div class="monitor-label">Konfirmasi terdeteksi</div>
+      <div class="monitor-value" id="monitorConfirmations">--</div>
+    </div>
+  </div>
+
+  <div class="monitor-note" id="monitorMessage">
+    Mengambil hasil pemantauan otomatis...
+  </div>
+</section>
 
 <section class="section">
   <h2>Layanan PR.social</h2>
@@ -467,6 +543,80 @@ function renderAccounts(items, confirmations = []) {
   });
 }
 
+/* MEMBACA STATUS CRON DARI CLOUDFLARE KV */
+
+async function loadMonitorStatus() {
+  try {
+    const response = await getData("/api/monitor-status");
+
+    if (!response.success) {
+      throw new Error(response.error || "Gagal membaca status.");
+    }
+
+    const data = response.data;
+
+    if (!data) {
+      document.getElementById("monitorStatus").textContent =
+        "Belum ada data";
+
+      document.getElementById("monitorOnline").textContent = "--";
+      document.getElementById("monitorTime").textContent = "--";
+      document.getElementById("monitorServices").textContent = "--";
+      document.getElementById("monitorAccounts").textContent = "--";
+      document.getElementById("monitorConfirmations").textContent = "--";
+
+      document.getElementById("monitorMessage").textContent =
+        "Menunggu pemeriksaan otomatis pertama dari Cron.";
+
+      return;
+    }
+
+    if (data.status === "success") {
+      document.getElementById("monitorStatus").textContent =
+        "Berhasil";
+
+      document.getElementById("monitorOnline").textContent =
+        data.online ? "Online" : "Offline";
+
+      document.getElementById("monitorServices").textContent =
+        data.services ?? 0;
+
+      document.getElementById("monitorAccounts").textContent =
+        data.accounts ?? 0;
+
+      document.getElementById("monitorConfirmations").textContent =
+        data.confirmations ?? 0;
+
+      document.getElementById("monitorMessage").textContent =
+        "Pemantauan otomatis berhasil menyimpan hasil pemeriksaan.";
+
+    } else {
+      document.getElementById("monitorStatus").textContent =
+        "Gagal";
+
+      document.getElementById("monitorOnline").textContent = "--";
+      document.getElementById("monitorServices").textContent = "--";
+      document.getElementById("monitorAccounts").textContent = "--";
+      document.getElementById("monitorConfirmations").textContent = "--";
+
+      document.getElementById("monitorMessage").textContent =
+        "Kesalahan pemantauan: " + (data.error || "Tidak diketahui");
+    }
+
+    document.getElementById("monitorTime").textContent =
+      data.checked_at
+        ? new Date(data.checked_at).toLocaleString("id-ID")
+        : "--";
+
+  } catch (error) {
+    document.getElementById("monitorStatus").textContent =
+      "Tidak tersedia";
+
+    document.getElementById("monitorMessage").textContent =
+      "Gagal mengambil status otomatis: " + error.message;
+  }
+}
+
 async function loadData() {
   const button = document.getElementById("refreshBtn");
   const connection = document.getElementById("connection");
@@ -527,7 +677,14 @@ async function loadData() {
   }
 }
 
+/* PEMBARUAN DASHBOARD */
+
 loadData();
+loadMonitorStatus();
+
+/* Perbarui status Cron setiap 60 detik */
+setInterval(loadMonitorStatus, 60000);
+
 </script>
 </body>
 </html>
