@@ -3,139 +3,404 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101114">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PR.social Manager</title>
+
 <style>
-*{box-sizing:border-box}
-body{
-  margin:0;padding:22px;
-  background:#101114;color:#f5f5f5;
-  font-family:Arial,sans-serif;
+:root {
+  --bg: #0b1020;
+  --panel: #141c30;
+  --border: #26334c;
+  --text: #edf2ff;
+  --muted: #91a0ba;
+  --blue: #638cff;
+  --green: #38d996;
+  --red: #ff7070;
 }
-header{margin-bottom:28px}
-h1{font-size:25px;margin-bottom:8px}
-.muted{color:#92949e}
-.card{
-  background:#1d2029;
-  border:1px solid #303440;
-  border-radius:15px;
-  padding:20px;margin-bottom:15px;
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
 }
-.card h3{font-size:15px;color:#b9bdca}
-.value{font-size:21px;font-weight:bold}
-button{
-  width:100%;padding:15px;
-  border:0;border-radius:10px;
-  background:#6658e8;color:white;
-  font-size:15px;font-weight:bold;
-  margin-top:12px;
+
+.container {
+  width: min(1100px, 94%);
+  margin: auto;
+  padding: 25px 0 45px;
 }
-button:disabled{opacity:.6}
-.grid{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:12px;
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 25px;
 }
-.small{font-size:13px;line-height:1.6}
-footer{text-align:center;color:#777;
-  margin-top:30px;font-size:12px}
+
+h1 {
+  font-size: 25px;
+  margin: 0 0 7px;
+}
+
+.subtitle, .muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+button {
+  border: 0;
+  background: var(--blue);
+  color: white;
+  padding: 12px 17px;
+  border-radius: 9px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 12px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.online .dot { background: var(--green); }
+.offline .dot { background: var(--red); }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 20px 0;
+}
+
+.card, .section {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 18px;
+}
+
+.card p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+
+.number {
+  font-size: 27px;
+  font-weight: bold;
+}
+
+.section {
+  margin-top: 17px;
+  overflow: hidden;
+}
+
+.section h2 {
+  font-size: 17px;
+  margin: 0 0 16px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 570px;
+  font-size: 13px;
+}
+
+th, td {
+  text-align: left;
+  padding: 13px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  color: var(--muted);
+  font-weight: normal;
+}
+
+.tag {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #253654;
+  font-size: 11px;
+}
+
+.message {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 12px 0;
+}
+
+.account {
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  margin-bottom: 9px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.account pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+footer {
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  margin-top: 25px;
+}
+
+@media(max-width:650px) {
+  .grid { grid-template-columns: 1fr; }
+  h1 { font-size: 21px; }
+  .container { width: 92%; }
+}
 </style>
 </head>
+
 <body>
+<div class="container">
 
 <header>
-  <h1>PR.social Manager</h1>
-  <div class="muted">Personal API Dashboard</div>
+  <div>
+    <h1>PR.social Manager</h1>
+    <div class="subtitle">Dashboard pemantauan PR.social</div>
+  </div>
+  <button id="refreshBtn" onclick="loadData()">
+    Refresh Data
+  </button>
 </header>
 
-<div class="card">
-  <h3>🌐 API CONNECTION</h3>
-  <div class="value" id="status">Belum diperiksa</div>
-  <button id="check" onclick="checkAPI()">
-    CHECK API NOW
-  </button>
-  <p class="small muted" id="time">
-    Belum ada pemeriksaan.
-  </p>
+<div id="connection" class="status">
+  <span class="dot"></span>
+  <span>Memeriksa koneksi...</span>
 </div>
 
 <div class="grid">
   <div class="card">
-    <h3>👥 Accounts</h3>
-    <div class="value">--</div>
+    <p>Status API</p>
+    <div class="number" id="apiStatus">--</div>
   </div>
+
   <div class="card">
-    <h3>📋 Services</h3>
-    <div class="value">--</div>
+    <p>Total layanan</p>
+    <div class="number" id="serviceTotal">--</div>
   </div>
+
   <div class="card">
-    <h3>💰 Rewards</h3>
-    <div class="value">--</div>
-  </div>
-  <div class="card">
-    <h3>⚙️ Version</h3>
-    <div class="value" id="version">--</div>
+    <p>Akun terdeteksi</p>
+    <div class="number" id="accountTotal">--</div>
   </div>
 </div>
 
-<div class="card">
-  <h3>📊 System Information</h3>
-  <p class="small muted">Application: PR.social Manager</p>
-  <p class="small muted">Dashboard Version: 2.0</p>
-  <p class="small muted">Platform: Web</p>
-  <p class="small muted">Mode: Monitoring</p>
-</div>
+<section class="section">
+  <h2>Layanan PR.social</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Layanan</th>
+          <th>Reward</th>
+          <th>Available</th>
+          <th>Slots</th>
+          <th>Queued</th>
+          <th>Delay</th>
+        </tr>
+      </thead>
+      <tbody id="servicesTable">
+        <tr><td colspan="6">Memuat data...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
 
-<div class="card">
-  <h3>📝 Activity Log</h3>
-  <p class="small muted" id="log">
-    Dashboard berhasil dimuat.
-  </p>
-</div>
+<section class="section">
+  <h2>Akun Instagram</h2>
+  <div id="accountsList" class="message">
+    Memuat data akun...
+  </div>
+</section>
+
+<section class="section">
+  <h2>Aktivitas Sistem</h2>
+  <div id="systemLog" class="message">
+    Dashboard sedang dimuat.
+  </div>
+  <div class="muted" id="lastUpdate"></div>
+</section>
 
 <footer>
-  PR.social Manager · Version 2.0
+  PR.social Manager · Read-only monitoring dashboard
 </footer>
 
+</div>
+
 <script>
-async function checkAPI(){
-  const button=document.getElementById("check");
-  const status=document.getElementById("status");
-  const time=document.getElementById("time");
-  const log=document.getElementById("log");
-  const version=document.getElementById("version");
+const API = "https://pr-social-manager-api.dandyandrian06.workers.dev";
 
-  button.disabled=true;
-  button.textContent="Checking...";
-  status.textContent="Memeriksa server...";
+function showLog(message) {
+  document.getElementById("systemLog").textContent = message;
+}
 
-  try{
-    const response=await fetch(
-      "https://api.pr.social/api/v1/health"
-    );
+async function getData(path) {
+  const response = await fetch(API + path, {
+    method: "GET",
+    cache: "no-store"
+  });
 
-    if(!response.ok) throw new Error("HTTP "+response.status);
-
-    const data=await response.json();
-
-    if(data.ok!==true) throw new Error("API tidak sehat");
-
-    status.textContent="🟢 ONLINE";
-    version.textContent=data.version || "Aktif";
-    time.textContent="Pemeriksaan: "+new Date().toLocaleString("id-ID");
-    log.textContent="API berhasil dihubungi.";
-
-  }catch(error){
-    status.textContent="⚠️ Gagal diperiksa";
-    log.textContent="Koneksi gagal: "+error.message+
-      ". Bisa jadi browser memblokir permintaan CORS.";
+  if (!response.ok) {
+    throw new Error("HTTP " + response.status);
   }
 
-  button.disabled=false;
-  button.textContent="CHECK API NOW";
+  return await response.json();
 }
-</script>
 
+function renderServices(items) {
+  const table = document.getElementById("servicesTable");
+  table.replaceChildren();
+
+  if (!Array.isArray(items) || items.length === 0) {
+    table.innerHTML = '<tr><td colspan="6">Belum ada layanan.</td></tr>';
+    return;
+  }
+
+  items.forEach(item => {
+    const tr = document.createElement("tr");
+
+    const values = [
+      item.name || "Tanpa nama",
+      item.reward ?? "-",
+      item.available ?? "-",
+      item.slots ?? "-",
+      item.queued ?? "-",
+      item.delay != null ? item.delay + " detik" : "-"
+    ];
+
+    values.forEach(value => {
+      const td = document.createElement("td");
+      td.textContent = String(value);
+      tr.appendChild(td);
+    });
+
+    table.appendChild(tr);
+  });
+}
+
+function renderAccounts(items) {
+  const list = document.getElementById("accountsList");
+  list.replaceChildren();
+
+  if (!Array.isArray(items) || items.length === 0) {
+    list.textContent =
+      "Belum ada akun yang dikembalikan oleh API PR.social.";
+    return;
+  }
+
+  items.forEach(account => {
+    const card = document.createElement("div");
+    card.className = "account";
+
+    const safeAccount = {};
+
+    Object.entries(account).forEach(([key, value]) => {
+      if (!/token|password|secret|cookie/i.test(key)) {
+        safeAccount[key] = value;
+      }
+    });
+
+    const pre = document.createElement("pre");
+    pre.textContent = JSON.stringify(safeAccount, null, 2);
+    card.appendChild(pre);
+    list.appendChild(card);
+  });
+}
+
+async function loadData() {
+  const button = document.getElementById("refreshBtn");
+  const connection = document.getElementById("connection");
+
+  button.disabled = true;
+  button.textContent = "Memuat...";
+
+  showLog("Menghubungi Cloudflare Worker...");
+
+  try {
+    const [health, services, accounts] = await Promise.all([
+      getData("/health"),
+      getData("/api/services"),
+      getData("/api/accounts")
+    ]);
+
+    if (!health.success || !services.success || !accounts.success) {
+      throw new Error("Salah satu endpoint mengembalikan kegagalan.");
+    }
+
+    const serviceItems = services.data?.services || [];
+    const accountItems = accounts.data?.accounts || [];
+
+    document.getElementById("apiStatus").textContent = "Online";
+    document.getElementById("serviceTotal").textContent =
+      serviceItems.length;
+
+    document.getElementById("accountTotal").textContent =
+      accounts.data?.total ?? accountItems.length;
+
+    renderServices(serviceItems);
+    renderAccounts(accountItems);
+
+    connection.className = "status online";
+    connection.lastElementChild.textContent = "API Terhubung";
+
+    showLog("Data berhasil diperbarui dari PR.social.");
+
+    document.getElementById("lastUpdate").textContent =
+      "Pembaruan terakhir: " + new Date().toLocaleString("id-ID");
+
+  } catch (error) {
+    connection.className = "status offline";
+    connection.lastElementChild.textContent = "Koneksi bermasalah";
+
+    document.getElementById("apiStatus").textContent = "Error";
+    showLog("Gagal memuat data: " + error.message);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Refresh Data";
+  }
+}
+
+loadData();
+</script>
 </body>
 </html>
+
