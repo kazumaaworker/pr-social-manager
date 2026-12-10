@@ -344,7 +344,7 @@ function renderServices(items) {
   });
 }
 
-function renderAccounts(items) {
+function renderAccounts(items, confirmations = []) {
   const list = document.getElementById("accountsList");
   list.replaceChildren();
 
@@ -355,6 +355,11 @@ function renderAccounts(items) {
   }
 
   items.forEach(account => {
+    const confirmation = confirmations.find(
+  item => item.username === account.username
+);
+
+const confirmationState = confirmation?.state;
     const card = document.createElement("div");
     card.className = "account";
 
@@ -383,7 +388,18 @@ function renderAccounts(items) {
       "";
 
     let status = "Status belum tersedia";
-    let statusClass = "";
+let statusClass = "";
+
+if (confirmationState === "none") {
+  status = "Belum dikonfirmasi";
+  statusClass = "pending";
+} else if (confirmationState === "confirmed") {
+  status = "Terkonfirmasi";
+  statusClass = "active";
+} else if (confirmationState) {
+  status = "Status: " + confirmationState;
+  statusClass = "pending";
+      }
 
     if (rawStatus) {
       const value = String(rawStatus).toLowerCase();
